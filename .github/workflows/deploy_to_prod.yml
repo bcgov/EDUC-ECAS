@@ -111,7 +111,7 @@ jobs:
               "${{ env.TRUSTED_CA_BUNDLE }}"
 
           # Process and apply deployment template
-          oc process -f ./openshift/templates/ecas-frontend/frontend.dc.yaml \
+          oc process -f ./openshift/templates/ecas-frontend/frontend-tls.dc.yaml \
             -p APP_NAME=${{ env.APP_NAME }} \
             -p REPO_NAME=${{ env.REPO_NAME }} \
             -p NAMESPACE=${{ env.OPENSHIFT_NAMESPACE_PROD }} \

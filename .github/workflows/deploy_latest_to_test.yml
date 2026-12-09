@@ -40,14 +40,9 @@ env:
   CAS_TOKEN_URI: /ords/cas/oauth/token
   CAS_INVOICE_URI: /ords/cas/cfs/apinvoice/
   
-  HOST_ROUTE: '${{ secrets.SITE_URL }}'
-  WWW_HOST_ROUTE: 'www.${{ secrets.SITE_URL }}'
   BRANCH: "master"
 
   TRUSTED_CA_BUNDLE: ${{ secrets.TRUSTED_CA_BUNDLE }}
-  CA_CERT: ${{ secrets.CA_CERT }}
-  CERTIFICATE: ${{ secrets.CERT }}
-  PRIVATE_KEY: ${{ secrets.PRIV_KEY }}
   ENV: "test"
   
 on:
@@ -115,13 +110,7 @@ jobs:
             -p MIN_CPU=${{ env.MIN_CPU }} \
             -p MAX_CPU=${{ env.MAX_CPU }} \
             -p MIN_MEM=${{ env.MIN_MEM }} \
-            -p MAX_MEM=${{ env.MAX_MEM }} \
-            -p HOST_ROUTE=${{ env.HOST_ROUTE}} \
-            -p WWW_HOST_ROUTE=${{ env.WWW_HOST_ROUTE }} \
-            -p CA_CERT="${{ env.CA_CERT }}" \
-            -p CERTIFICATE="${{ env.CERTIFICATE }}" \
-            -p PRIVATE_KEY="${{ env.PRIVATE_KEY }}" \
-            -p ENV="${{ env.ENV }}" | oc apply -f -
+            -p MAX_MEM=${{ env.MAX_MEM }} | oc apply -f -
 
           oc process -f ./openshift/templates/ecas-api/api.dc.yaml \
             -p APP_NAME=${{ env.APP_NAME }} \
@@ -133,8 +122,7 @@ jobs:
             -p MIN_CPU=${{ env.MIN_CPU }} \
             -p MAX_CPU=${{ env.MAX_CPU }} \
             -p MIN_MEM=${{ env.MIN_MEM }} \
-            -p MAX_MEM=${{ env.MAX_MEM }} \
-            -p HOST_ROUTE=${{ env.HOST_ROUTE }} | oc apply -f -
+            -p MAX_MEM=${{ env.MAX_MEM }} | oc apply -f -
 
           oc process -f ./openshift/templates/cas-api/cas-api.dc.yaml \
             -p APP_NAME=${{ env.APP_NAME }} \
@@ -146,8 +134,7 @@ jobs:
             -p MIN_CPU=${{ env.MIN_CPU }} \
             -p MAX_CPU=${{ env.MAX_CPU }} \
             -p MIN_MEM=${{ env.MIN_MEM }} \
-            -p MAX_MEM=${{ env.MAX_MEM }} \
-            -p HOST_ROUTE=${{ env.HOST_ROUTE }} | oc apply -f -
+            -p MAX_MEM=${{ env.MAX_MEM }} | oc apply -f -
 
           # Restart deployments to pick up new images and follow rollout status
           oc rollout restart deployment/${{ env.APP_NAME_FRONTEND }} && echo "Rollout Front End in progress"
@@ -158,6 +145,9 @@ jobs:
           oc rollout status deployment/${{ env.APP_NAME_FRONTEND }}
           oc rollout status deployment/${{ env.APP_NAME_API }}
           oc rollout status deployment/${{ env.APP_NAME_CAS }}
+
+          # Remove the old custom-certificate routes; lower environments use the default *.apps route
+          oc delete route ${{ env.ENV }}-workwitheducation ${{ env.ENV }}-www.workwitheducation --ignore-not-found
 
           # Remove DeploymentConfigs left from before the move to Deployments, e.g. by a run from an old tag
           oc delete dc/${{ env.APP_NAME_FRONTEND }} dc/${{ env.APP_NAME_API }} dc/${{ env.APP_NAME_CAS }} --ignore-not-found

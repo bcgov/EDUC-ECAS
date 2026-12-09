@@ -1,4 +1,15 @@
-# Instructions to install SSL certificate
+# Routes and certificates
+
+Only **prod** uses a custom SSL certificate (`workwitheducation.gov.bc.ca` and `www.`). The prod workflow deploys
+`templates/ecas-frontend/frontend-tls.dc.yaml`, which builds those routes from the `CA_CERT`, `CERT` and `PRIV_KEY`
+secrets in the `prod` GitHub environment.
+
+Dev and test deploy `templates/ecas-frontend/frontend.dc.yaml`, which only has the default OpenShift route
+(`ecas-frontend-<namespace>.apps.silver.devops.gov.bc.ca`) using the cluster wildcard certificate. No certificate
+purchase or renewal is needed for those environments. The Keycloak client for each environment must list that
+environment's frontend host in its valid redirect URIs.
+
+# Instructions to install SSL certificate (prod)
 1. Create Secret
 
 * Run the following OC command:
@@ -24,7 +35,7 @@ Use the following settings:
 | CA Certificate | ca-chain-certificate    | L1K-for-certs.txt                | 
 
 
-3. Verify SSO (KeyCloak) settings - https://sso-dev.pathfinder.gov.bc.ca/
+3. Verify SSO (Keycloak) client redirect URIs include the route hosts
 
 # Deploying
 

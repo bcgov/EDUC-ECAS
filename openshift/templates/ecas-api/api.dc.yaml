@@ -198,7 +198,7 @@
     required: true
   - name: HOST_ROUTE
     description: The host the route will use to expose service outside cluster
-    required: true
+    required: false
   - name: TAG
     description: The identifying tag for this specific deployment
     required: true
