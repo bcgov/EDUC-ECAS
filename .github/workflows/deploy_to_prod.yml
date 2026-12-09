@@ -54,6 +54,9 @@ on:
   # https://docs.github.com/en/actions/reference/events-that-trigger-workflows
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy-to-openshift-prod:
     name: Deploy to OpenShift Prod

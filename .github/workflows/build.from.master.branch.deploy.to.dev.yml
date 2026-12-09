@@ -58,6 +58,10 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+  packages: write # push images to ghcr.io with github.token
+
 jobs:
   build-and-deploy-dev:
     name: Build and deploy to DEV
