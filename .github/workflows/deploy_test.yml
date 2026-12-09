@@ -49,6 +49,9 @@ on:
   # https://docs.github.com/en/actions/reference/events-that-trigger-workflows
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   deploy-to-openshift-test:
     name: Deploy to OpenShift TEST
