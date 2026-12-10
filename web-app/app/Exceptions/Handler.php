@@ -3,8 +3,10 @@
 namespace App\Exceptions;
 
 use Throwable;
+use App\Http\Controllers\Api\FileUploadController;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Support\Facades\Log;
 
 class Handler extends ExceptionHandler
@@ -53,6 +55,15 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        // PHP discards bodies over post_max_size, so the upload never reaches validation
+        if ($exception instanceof PostTooLargeException && $request->expectsJson()) {
+            $message = 'File exceeds the ' . FileUploadController::MAX_FILE_SIZE_MB . ' MB limit.';
+            return response()->json([
+                'message'   => $message,
+                'errors'    => ['file' => [$message]],
+            ], 413);
+        }
+
         return parent::render($request, $exception);
     }
 }
