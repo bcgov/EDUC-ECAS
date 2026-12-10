@@ -129,6 +129,7 @@ export default {
       files: [],
       selectedAssignmentId: null,
       errorMessages: [],
+      filteringSelection: false,
       maxFileSizeMb: MAX_FILE_SIZE_MB,
       maxFileSizeBytes: MAX_FILE_SIZE_MB * 1024 * 1024,
       acceptedMimeTypes: ACCEPTED_MIME_TYPES,
@@ -157,7 +158,12 @@ export default {
       if (!newFile || oldFile) {
         return;
       }
-      this.errorMessages = [];
+      // The filter runs once per file in the same tick, so clear only at the start of a new selection
+      if (!this.filteringSelection) {
+        this.filteringSelection = true;
+        this.errorMessages = [];
+        this.$nextTick(() => { this.filteringSelection = false; });
+      }
       if (newFile.size > this.maxFileSizeBytes) {
         this.errorMessages.push(newFile.name + ': ' + TOO_LARGE_MESSAGE);
         return prevent();
