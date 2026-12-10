@@ -156,7 +156,7 @@ class ContractFilesTest extends BaseMigrations
         $this->mockEcasApi([$this->jsonResponse('new_annotation_id')]);
 
         $this->post('/api/' . self::ASSIGNMENT_ID . '/fileupload', [
-                'file' => UploadedFile::fake()->create('signed.pdf', 1)
+                'file' => UploadedFile::fake()->create('signed.pdf', 1, 'application/pdf')
             ])
             ->assertOk()
             ->assertJson(['UploadFile' => 'new_annotation_id']);
@@ -165,6 +165,52 @@ class ContractFilesTest extends BaseMigrations
         $sent = json_decode($request->getBody(), true);
         $this->assertEquals('signed.pdf', $sent['filename']);
         $this->assertEquals('/educ_assignments(' . self::ASSIGNMENT_ID . ')', $sent['objectid_educ_assignment@odata.bind']);
+    }
+
+
+    public static function rejectedUploads()
+    {
+        return [
+            'too large'     => [fn () => UploadedFile::fake()->create('signed.pdf', 3 * 1024 + 1, 'application/pdf'), 'File exceeds the 3 MB limit.'],
+            'wrong type'    => [fn () => UploadedFile::fake()->create('signed.exe', 1, 'application/x-msdownload'), 'Only PDF, PNG or JPEG files are accepted.'],
+            'missing file'  => [fn () => null, 'Please choose a file to upload.'],
+        ];
+    }
+
+
+    #[Test]
+    #[DataProvider('rejectedUploads')]
+    public function an_upload_breaking_the_file_rules_is_rejected_with_a_readable_message($make_file, $message)
+    {
+        $this->withExceptionHandling();
+        $this->mockUser(self::CALLER_FEDERATED_ID);
+        $this->mockRecordsOwnedBy(self::CALLER_FEDERATED_ID, 'assignment');
+        $this->mockEcasApi();
+
+        $file = $make_file();
+        $this->postJson('/api/' . self::ASSIGNMENT_ID . '/fileupload', $file ? ['file' => $file] : [])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.file.0', $message);
+
+        $this->assertEmpty($this->ecas_api_requests);
+    }
+
+
+    #[Test]
+    public function a_request_body_over_the_php_limit_is_rejected_with_a_readable_message()
+    {
+        $this->withExceptionHandling();
+        $this->mockEcasApi();
+
+        // ValidatePostSize is global middleware, so this is rejected before authentication
+        $this->call('POST', '/api/' . self::ASSIGNMENT_ID . '/fileupload', [], [], [], [
+            'HTTP_ACCEPT'       => 'application/json',
+            'CONTENT_LENGTH'    => 100 * 1024 * 1024,
+        ])
+            ->assertStatus(413)
+            ->assertJsonPath('errors.file.0', 'File exceeds the 3 MB limit.');
+
+        $this->assertEmpty($this->ecas_api_requests);
     }
 
 

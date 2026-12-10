@@ -17,7 +17,7 @@
             <li v-for="file in files" :key="file.id">
               <span>{{file.name}}</span> -
               <span>{{formatBytes(file.size)}}</span> -
-              <span v-if="file.error">{{file.error}}</span>
+              <span v-if="file.error" class="text-danger">{{uploadErrorMessage(file)}}</span>
               <span v-else-if="file.success" class="text-primary">success</span>
               <span v-else-if="file.active" class="text-danger">active</span>
               <span v-else></span>
@@ -43,7 +43,7 @@
                       <li>png</li>
                     </ul>
                     <br/>
-                    Max file size: 3MB
+                    Max file size: {{maxFileSizeMb}}MB
                   </div>
                 </td>
               </tr>
@@ -54,7 +54,7 @@
             <h3>Drop files to upload</h3>
           </div>
 
-          <div  @change="checkFileSize" class="file-upload-btn-group">
+          <div class="file-upload-btn-group">
             <file-upload
               v-show="false"
               class="btn btn-primary"
@@ -63,9 +63,10 @@
               :multiple="true"
               :drop="true"
               :drop-directory="false"
-              accept="application/pdf,image/png,image/jpeg"
-              :size="1024*1024*3"
+              :accept="acceptedMimeTypes.join(',')"
+              :size="maxFileSizeBytes"
               v-model="files"
+              @input-filter="inputFilter"
               ref="upload">
               <i class="fa fa-plus"></i>
               Select files
@@ -98,6 +99,12 @@
 <script>
 import FileUpload from 'vue-upload-component'
 import { formatBytes } from '../util'
+
+// The server enforces the same limits in FileUploadController
+const MAX_FILE_SIZE_MB = 3;
+const ACCEPTED_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
+const TOO_LARGE_MESSAGE = 'File exceeds the ' + MAX_FILE_SIZE_MB + ' MB limit.';
+const WRONG_TYPE_MESSAGE = 'Only PDF, PNG or JPEG files are accepted.';
 export default {
   name: "FileUploader",
   components: {
@@ -122,6 +129,9 @@ export default {
       files: [],
       selectedAssignmentId: null,
       errorMessages: [],
+      maxFileSizeMb: MAX_FILE_SIZE_MB,
+      maxFileSizeBytes: MAX_FILE_SIZE_MB * 1024 * 1024,
+      acceptedMimeTypes: ACCEPTED_MIME_TYPES,
     }
   },
   computed: {
@@ -129,8 +139,12 @@ export default {
       return 'api/' + this.selectedAssignmentId + '/fileupload';
     },
     // the upload component does not go through axios, so send the login token here
+    // and ask for JSON so validation errors come back as a readable message
     uploadHeaders() {
-      return { Authorization: 'Bearer ' + this.$keycloak.token };
+      return {
+        Authorization: 'Bearer ' + this.$keycloak.token,
+        Accept: 'application/json'
+      };
     }
   },
   methods: {
@@ -138,19 +152,38 @@ export default {
     closeModal() {
         this.$modal.hide('file_upload_form');
     },
-    checkFileSize() {
+    // Runs for both browsing and drag and drop, before a file is added to the list
+    inputFilter(newFile, oldFile, prevent) {
+      if (!newFile || oldFile) {
+        return;
+      }
       this.errorMessages = [];
-      this.files.forEach(file =>{
-      if (file.size> 1024*1024*3) {
-        this.errorMessages.push('File exceeds 3MB')
+      if (newFile.size > this.maxFileSizeBytes) {
+        this.errorMessages.push(newFile.name + ': ' + TOO_LARGE_MESSAGE);
+        return prevent();
       }
-      if (this.errorMessages.length>0){
-        this.files =[];
-      } else {
-        this.files = files;
+      if (newFile.type && !this.acceptedMimeTypes.includes(newFile.type)) {
+        this.errorMessages.push(newFile.name + ': ' + WRONG_TYPE_MESSAGE);
+        return prevent();
       }
-     });
-     },
+    },
+    uploadErrorMessage(file) {
+      const response = file.response || {};
+      const serverMessage = (response.errors && response.errors.file && response.errors.file[0])
+        || response.message;
+      switch (file.error) {
+        case 'size':
+          return TOO_LARGE_MESSAGE;
+        case 'extension':
+          return WRONG_TYPE_MESSAGE;
+        case 'timeout':
+        case 'network':
+        case 'abort':
+          return 'Upload interrupted, please try again.';
+        default:
+          return serverMessage || 'Upload failed, please try again.';
+      }
+    },
     uploadCompleted() {
       if (this.files.length === 0) {
         return false;

@@ -13,7 +13,7 @@ Some of the images used by the project use a source-to-image build strategy and 
 To run the project execute `./manage start`: the api container will be serving content at http://localhost:8080, while the frontend container will be serving at http://localhost:8081
 
 ### Running the frontend locally against dev
-[docker-compose.frontend.yml](docker-compose.frontend.yml) runs just the frontend (`web-app`) from [ecas-frontend/Dockerfile](ecas-frontend/Dockerfile), separately from the S2I setup above: no S2I or Red Hat registry login needed. It mirrors the OpenShift image: Apache + PHP 8.3 on port 8080, assets built with `npm run production`, and the same PHP limits as the CVE stopgap ConfigMap.
+[docker-compose.frontend.yml](docker-compose.frontend.yml) runs just the frontend (`web-app`) from [ecas-frontend/Dockerfile](ecas-frontend/Dockerfile), separately from the S2I setup above: no S2I or Red Hat registry login needed. It mirrors the OpenShift image: Apache + PHP 8.3 on port 8080, assets built with `npm run production`, and the same upload limits as `web-app/public/.user.ini`.
 
 1. `cp .env.example .env` in this directory, then fill it in from the `ecas-frontend` and `ecas-api-credentials` secrets in the dev namespace.
 2. Port-forward the dev ecas-api, which `DYNAMICSBASEURL` points at by default: `oc -n <namespace>-dev port-forward svc/ecas-api 8090:8080`

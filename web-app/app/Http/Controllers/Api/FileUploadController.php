@@ -22,6 +22,8 @@ class FileUploadController extends Controller
 {
     use ChecksUserOwnership;
 
+    const MAX_FILE_SIZE_MB = 3;
+
     private $profile;
     private $assignment_status;
     private $contract_stage;
@@ -55,6 +57,18 @@ class FileUploadController extends Controller
     public function store($assignment_id)
     {
         $this->checkUserOwnsAssignment($assignment_id);
+
+        // Mirrors the checks in resources/js/components/FileUploader.vue
+        $too_large = 'File exceeds the ' . self::MAX_FILE_SIZE_MB . ' MB limit.';
+        request()->validate([
+            'file' => 'required|file|mimes:pdf,png,jpg,jpeg|max:' . (self::MAX_FILE_SIZE_MB * 1024),
+        ], [
+            'file.required' => 'Please choose a file to upload.',
+            'file.file'     => 'Please choose a file to upload.',
+            'file.uploaded' => $too_large,
+            'file.max'      => $too_large,
+            'file.mimes'    => 'Only PDF, PNG or JPEG files are accepted.',
+        ]);
 
         $file     = request('file');
         $fileName = $file->getClientOriginalName();
