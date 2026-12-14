@@ -46,7 +46,7 @@ RUN a2enmod rewrite headers \
  && echo 'Listen 8080' > /etc/apache2/ports.conf \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/ecas-frontend/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
-COPY docker/ecas-frontend/zz-cve-stopgap.ini $PHP_INI_DIR/conf.d/
+COPY docker/ecas-frontend/upload-limits.ini $PHP_INI_DIR/conf.d/
 
 WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
