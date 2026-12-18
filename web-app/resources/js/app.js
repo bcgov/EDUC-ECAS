@@ -106,7 +106,7 @@ import { faQuestionCircle } from '@fortawesome/free-regular-svg-icons';
 import { faFileDownload } from '@fortawesome/free-solid-svg-icons';
 import { faFileUpload } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import VueKeyCloak from '@dsb-norge/vue-keycloak-js';
+import Keycloak from 'keycloak-js';
 import "@bcgov/bootstrap-theme/dist/css/bootstrap-theme.min.css";
 
 library.add(faCheck)
@@ -126,8 +126,12 @@ Vue.component('font-awesome-icon', FontAwesomeIcon)
 Vue.config.productionTip = false;
 
 function tokenInterceptor (keycloak) {
-    axios.interceptors.request.use(config => {
-        //console.log('tokenInterceptor success', config);
+    axios.interceptors.request.use(async config => {
+        try {
+            await keycloak.updateToken(30);
+        } catch (error) {
+            keycloak.login();
+        }
         config.headers.Authorization = `Bearer ` + keycloak.token ;
         return config
     }, error => {
@@ -142,21 +146,26 @@ function tokenInterceptor (keycloak) {
  * or customize the JavaScript scaffolding to fit your unique needs.
  */
 
-window.vue = Vue.use(VueKeyCloak, {
+axios.get('/api/keycloak_config').then(({ data }) => {
+    const keycloak = new Keycloak(data);
 
-    config: '/api/keycloak_config',
-    init:   {onLoad: 'login-required'},
-    // keycloak-js 21 leaves the login callback's `#iss=...` in the address bar, and Keycloak rejects that URL
-    // as a post logout redirect for clients that register the exact /Dashboard URL, so redirect there instead
-    logout: {redirectUri: window.location.origin + '/Dashboard'},
+    keycloak.onTokenExpired = () => {
+        keycloak.updateToken(30).catch(() => keycloak.login());
+    };
 
-    onReady: (keycloak) => {
+    return keycloak.init({ onLoad: 'login-required', checkLoginIframe: false }).then(() => {
+        // the login callback can leave `#iss=...` in the address bar, and Keycloak rejects that URL as a post
+        // logout redirect for clients that register the exact /Dashboard URL, so always redirect there instead
+        keycloak.logoutFn = () => keycloak.logout({ redirectUri: window.location.origin + '/Dashboard' });
+        Vue.prototype.$keycloak = keycloak;
+
         tokenInterceptor(keycloak);
-        //console.log(`Keycloak returns: `, keycloak);
         /* eslint-disable no-new */
-        new Vue({
+        window.vue = new Vue({
             el: '#app',
             store
-        })
-    }
+        });
+    });
+}).catch(error => {
+    console.error('Keycloak initialisation failed', error);
 });
