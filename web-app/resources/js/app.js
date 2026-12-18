@@ -153,8 +153,10 @@ axios.get('/api/keycloak_config').then(({ data }) => {
     keycloak.onTokenExpired = () => {
         keycloak.updateToken(30).catch(() => keycloak.login());
     };
+    // fired by the login iframe when the SSO session ends elsewhere
+    keycloak.onAuthLogout = () => keycloak.login();
 
-    return keycloak.init({ onLoad: 'login-required', checkLoginIframe: false }).then(() => {
+    return keycloak.init({ onLoad: 'login-required' }).then(() => {
         // the login callback can leave `#iss=...` in the address bar, and Keycloak rejects that URL as a post
         // logout redirect for clients that register the exact /Dashboard URL, so always redirect there instead
         keycloak.logoutFn = () => keycloak.logout({ redirectUri: window.location.origin + '/Dashboard' });
