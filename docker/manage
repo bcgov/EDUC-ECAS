@@ -79,13 +79,12 @@ build-ecas-frontend() {
   #
   # ecas-frontend
   #
-  BASE_IMAGE="registry.redhat.io/ubi9/php-83"
-  echo -e "\nBuilding ecas-frontend image from ${BASE_IMAGE}..."
+  echo -e "\nBuilding ecas-frontend image from docker/ecas-frontend/Dockerfile..."
 
-  ${S2I_EXE} build \
-    '../web-app' \
-    "$BASE_IMAGE" \
-    'ecas-frontend'
+  docker build --pull \
+    -f "${SCRIPT_HOME}/ecas-frontend/Dockerfile" \
+    -t 'ecas-frontend' \
+    "${SCRIPT_HOME}/.."
 }
 
 build-ecas-api() {
