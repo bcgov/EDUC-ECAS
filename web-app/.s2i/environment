@@ -1,2 +1,0 @@
-DOCUMENTROOT=/public
-COMPOSER_ARGS=--no-dev

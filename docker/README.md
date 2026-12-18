@@ -13,7 +13,7 @@ Some of the images used by the project use a source-to-image build strategy and 
 To run the project execute `./manage start`: the api container will be serving content at http://localhost:8080, while the frontend container will be serving at http://localhost:8081
 
 ### Running the frontend locally against dev
-[docker-compose.frontend.yml](docker-compose.frontend.yml) runs just the frontend (`web-app`) from [ecas-frontend/Dockerfile](ecas-frontend/Dockerfile), separately from the S2I setup above: no S2I or Red Hat registry login needed. It mirrors the OpenShift image: Apache + PHP 8.3 on port 8080, assets built with `npm run production`, and the same upload limits as `web-app/public/.user.ini`.
+[docker-compose.frontend.yml](docker-compose.frontend.yml) runs just the frontend (`web-app`) from [ecas-frontend/Dockerfile](ecas-frontend/Dockerfile), the same Dockerfile the dev pipeline builds for OpenShift: Apache + the latest PHP 8.3.x on port 8080, with assets built by `npm run production`. Pass `--pull` to `build` to pick up a new 8.3 patch release.
 
 1. `cp .env.example .env` in this directory, then fill it in from the `ecas-frontend` and `ecas-api-credentials` secrets in the dev namespace.
 2. Port-forward the dev ecas-api, which `DYNAMICSBASEURL` points at by default: `oc -n <namespace>-dev port-forward svc/ecas-api 8090:8080`
@@ -21,7 +21,7 @@ To run the project execute `./manage start`: the api container will be serving c
 4. Open http://localhost:7070. Laravel logs go to the container output.
 
 Build arguments:
-- `PHP_VERSION` (default `8.3`) should match the PHP release of the S2I builder image.
+- `PHP_VERSION` (default `8.3`) is the PHP minor version; the newest patch release of it is used.
 - `COMPOSER_NO_DEV=0` installs dev packages so `./vendor/bin/phpunit` can run inside the container. Leave `APP_ENV` at its default unless you need Dusk: `local` and `testing` register the Dusk service provider, which only exists in this build.
 
 Signing in requires the Keycloak client to accept `http://localhost:7070/*` as a redirect URI.
