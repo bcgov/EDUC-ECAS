@@ -59,7 +59,7 @@
               v-show="false"
               class="btn btn-primary"
               :post-action="getUploadPostUrl"
-              :headers="uploadHeaders"
+              :headers="uploadHeaders()"
               :multiple="true"
               :drop="true"
               :drop-directory="false"
@@ -78,7 +78,7 @@
               </button>
             </div>
             <div class="btn-group-box" v-else>
-              <button type="button" class="btn btn-success mr-3" v-if="files.length&&(!$refs.upload || !$refs.upload.active)" @click.prevent="$refs.upload.active = true">
+              <button type="button" class="btn btn-success mr-3" v-if="files.length&&(!$refs.upload || !$refs.upload.active)" @click.prevent="startUpload">
                 <i class="fa fa-arrow-up" aria-hidden="true"></i>
                 Upload
               </button>
@@ -138,6 +138,12 @@ export default {
   computed: {
     getUploadPostUrl() {
       return 'api/' + this.selectedAssignmentId + '/fileupload';
+    }
+  },
+  methods: {
+    formatBytes,
+    closeModal() {
+        this.$modal.hide('file_upload_form');
     },
     // the upload component does not go through axios, so send the login token here
     // and ask for JSON so validation errors come back as a readable message
@@ -146,12 +152,21 @@ export default {
         Authorization: 'Bearer ' + this.$keycloak.token,
         Accept: 'application/json'
       };
-    }
-  },
-  methods: {
-    formatBytes,
-    closeModal() {
-        this.$modal.hide('file_upload_form');
+    },
+    // $keycloak is not reactive and files keep the headers they were added with,
+    // so refresh the token and apply it to every queued file before uploading
+    async startUpload() {
+      try {
+        await this.$keycloak.updateToken(30);
+      } catch (error) {
+        this.$keycloak.login();
+        return;
+      }
+      const headers = this.uploadHeaders();
+      this.files.filter(file => !file.success).forEach(file => {
+        this.$refs.upload.update(file, { headers });
+      });
+      this.$refs.upload.active = true;
     },
     // Runs for both browsing and drag and drop, before a file is added to the list
     inputFilter(newFile, oldFile, prevent) {

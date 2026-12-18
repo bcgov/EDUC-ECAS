@@ -131,6 +131,7 @@ function tokenInterceptor (keycloak) {
             await keycloak.updateToken(30);
         } catch (error) {
             keycloak.login();
+            return Promise.reject(error);
         }
         config.headers.Authorization = `Bearer ` + keycloak.token ;
         return config
